@@ -1211,6 +1211,59 @@ check_cmake_changes() {
 }
 
 
+# Numerics tests covering the SIMD kernels, the code most sensitive to the target
+# architecture. The full suite is too slow under emulation to run per commit.
+RISCV_TESTS="engine_simd_test engine_util_blas_test engine_util_solve_test engine_util_sparse_test engine_util_spatial_test"
+
+
+prepare_riscv() {
+    echo "Installing the riscv64 cross toolchain and QEMU..."
+    sudo apt-get update
+    sudo apt-get install -y \
+        g++-14-riscv64-linux-gnu \
+        ninja-build \
+        qemu-user-static
+}
+
+
+# Cross-compile the engine and its numerics tests for riscv64 in build_riscv/.
+build_riscv() {
+    echo "Cross-compiling MuJoCo for riscv64..."
+    local ext_deps_args=()
+    _setup_ext_deps_args build_riscv
+    # Building a test also runs it under QEMU to list its test cases.
+    export QEMU_CPU="rv64,v=true,vlen=128"
+    cmake -S . -B build_riscv -G Ninja \
+        --no-warn-unused-cli \
+        -DCMAKE_TOOLCHAIN_FILE:FILEPATH="$(pwd)/cmake/riscv64-linux-gnu.cmake" \
+        -DCMAKE_BUILD_TYPE:STRING=Release \
+        -DCMAKE_INTERPROCEDURAL_OPTIMIZATION:BOOL=OFF \
+        -DMUJOCO_BUILD_EXAMPLES:BOOL=OFF \
+        -DMUJOCO_BUILD_SIMULATE:BOOL=OFF \
+        -DMUJOCO_TEST_PYTHON_UTIL:BOOL=OFF \
+        ${CCACHE_ARGS} \
+        "${ext_deps_args[@]}"
+    _populate_ext_deps_cache build_riscv
+    cmake --build build_riscv -j"${NJOBS}" --target ${RISCV_TESTS}
+}
+
+
+# Run the numerics tests under QEMU at several vector lengths.
+test_riscv() {
+    local bin_dir="$(pwd)/build_riscv/bin"
+    local vlen test failed=0
+    cd test
+    for vlen in 128 256 512; do
+        for test in ${RISCV_TESTS}; do
+            echo "Running ${test} with VLEN=${vlen}..."
+            QEMU_CPU="rv64,v=true,vlen=${vlen}" qemu-riscv64-static \
+                -L /usr/riscv64-linux-gnu "${bin_dir}/${test}" --gtest_brief=1 || failed=1
+        done
+    done
+    return ${failed}
+}
+
+
 # Discover functions defined in this script by finding identifiers followed by
 # "()" and capturing the identifier as a valid function name.
 VALID_FUNCTIONS=()
