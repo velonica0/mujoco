@@ -1219,10 +1219,22 @@ RISCV_TESTS="engine_simd_test engine_util_blas_test engine_util_solve_test engin
 prepare_riscv() {
     echo "Installing the riscv64 cross toolchain and QEMU..."
     sudo apt-get update
+    # The GCC package supplies libstdc++, libgcc and binutils for Clang. libgcc must
+    # be from GCC 14 or later to unwind through Clang's RVV stack frames.
     sudo apt-get install -y \
+        clang-18 \
         g++-14-riscv64-linux-gnu \
         ninja-build \
         qemu-user-static
+
+    # Ubuntu has no cross package for compiler-rt, so take the builtins library
+    # from the native riscv64 one.
+    local deb="${TMPDIR:-/tmp}/libclang-rt-18-dev_riscv64.deb"
+    curl -fsSL --retry 3 -o "${deb}" \
+        "http://ports.ubuntu.com/ubuntu-ports/pool/universe/l/llvm-toolchain-18/libclang-rt-18-dev_18.1.3-1_riscv64.deb"
+    echo "a0882ae309252a5eeae367ca7f0b5e28386664ed37246edb6450eb40d5a6f3fe  ${deb}" | sha256sum -c
+    dpkg-deb --fsys-tarfile "${deb}" | sudo tar -x -C / \
+        ./usr/lib/llvm-18/lib/clang/18/lib/linux/libclang_rt.builtins-riscv64.a
 }
 
 

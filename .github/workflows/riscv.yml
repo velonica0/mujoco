@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   riscv:
-    name: "ubuntu-24.04-riscv64-gcc-14-qemu"
+    name: "ubuntu-24.04-riscv64-clang-18-qemu"
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -33,7 +33,7 @@ jobs:
     - name: Setup ccache
       uses: hendrikmuhs/ccache-action@d62db5f07c26379fc4b4e0916f098a92573c3b03 # v1.2.23
       with:
-        key: ubuntu-24.04-riscv64-gcc-14
+        key: ubuntu-24.04-riscv64-clang-18
         max-size: "150M"
 
     - name: Build MuJoCo

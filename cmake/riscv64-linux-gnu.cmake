@@ -12,17 +12,26 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# Toolchain file for cross-compiling to riscv64 Linux with the RISC-V Vector extension, using the
-# Debian/Ubuntu cross toolchain. Requires GCC 14 or later. Tests run under QEMU user-mode emulation;
-# set QEMU_CPU to select the emulated vector length.
+# Toolchain file for cross-compiling to riscv64 Linux with the RISC-V Vector extension, using Clang
+# and the Debian/Ubuntu riscv64 cross libraries. Tests run under QEMU user-mode emulation; set
+# QEMU_CPU to select the emulated vector length.
+#
+# GCC 14 to 16 are unsuitable until https://gcc.gnu.org/PR126932 is fixed in a release: they emit
+# vector FMAs despite -ffp-contract=off, which breaks the bit-exact SIMD parity tests.
 
 set(CMAKE_SYSTEM_NAME Linux)
 set(CMAKE_SYSTEM_PROCESSOR riscv64)
 
-set(CMAKE_C_COMPILER riscv64-linux-gnu-gcc-14)
-set(CMAKE_CXX_COMPILER riscv64-linux-gnu-g++-14)
+set(CMAKE_C_COMPILER clang-18)
+set(CMAKE_CXX_COMPILER clang++-18)
+set(CMAKE_C_COMPILER_TARGET riscv64-linux-gnu)
+set(CMAKE_CXX_COMPILER_TARGET riscv64-linux-gnu)
 set(CMAKE_C_FLAGS_INIT "-march=rv64gcv")
 set(CMAKE_CXX_FLAGS_INIT "-march=rv64gcv")
+
+# compiler-rt provides __muloti4, which libgcc lacks.
+set(CMAKE_EXE_LINKER_FLAGS_INIT "-rtlib=compiler-rt -unwindlib=libgcc")
+set(CMAKE_SHARED_LINKER_FLAGS_INIT "-rtlib=compiler-rt -unwindlib=libgcc")
 
 set(CMAKE_FIND_ROOT_PATH /usr/riscv64-linux-gnu)
 set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
