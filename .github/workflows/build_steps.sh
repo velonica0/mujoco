@@ -1272,8 +1272,9 @@ build_riscv() {
     echo "Cross-compiling MuJoCo for riscv64..."
     local ext_deps_args=()
     _setup_ext_deps_args build_riscv
-    # Building a test also runs it under QEMU to list its test cases.
-    export QEMU_CPU="rv64,v=true,vlen=128"
+    # Building a test also runs it under QEMU to list its test cases. MuJoCo targets
+    # rv64gcv, but Ubuntu 26.04's riscv64 libraries require an RVA23 CPU.
+    export QEMU_CPU="rva23s64,vlen=128"
     cmake -S . -B build_riscv \
         --no-warn-unused-cli \
         -DCMAKE_TOOLCHAIN_FILE:FILEPATH="$(pwd)/cmake/riscv64-linux-gnu.cmake" \
@@ -1298,7 +1299,7 @@ test_riscv() {
     for vlen in 128 256 512; do
         for test in ${RISCV_TESTS}; do
             echo "Running ${test} with VLEN=${vlen}..."
-            QEMU_CPU="rv64,v=true,vlen=${vlen}" qemu-riscv64 \
+            QEMU_CPU="rva23s64,vlen=${vlen}" qemu-riscv64 \
                 -L /usr/riscv64-linux-gnu "${bin_dir}/${test}" --gtest_brief=1 || failed=1
         done
     done
