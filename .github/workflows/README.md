@@ -18,7 +18,7 @@ reproducible on your machine by calling the same functions in order.
 
 | File | Purpose |
 |------|---------|
-| [`build.yml`](build.yml) | Main CI. The `mujoco` compiler matrix (including Studio) plus the `wasm`, `mjx` and `bazel` jobs. |
+| [`build.yml`](build.yml) | Main CI. The `mujoco` compiler matrix (including Studio) plus the `wasm`, `riscv`, `mjx` and `bazel` jobs. |
 | [`build_steps.sh`](build_steps.sh) | Every build/test step, as a shell function. CI calls these; so can you. |
 | [`build_matrix.json`](build_matrix.json) | The CMake and Bazel matrices `build.yml` expands (a "core" subset on PRs, the full sweep on push). |
 | [`lint.yml`](lint.yml) | Pre-commit checks (whitespace, EOF, `clang-format`) on PRs. |
@@ -177,8 +177,11 @@ bash .github/workflows/build_steps.sh test_wasm        # Jasmine suite against w
 </details>
 
 <details>
-<summary><b>MJX and Bazel CI jobs</b></summary>
+<summary><b>RISC-V, MJX and Bazel CI jobs</b></summary>
 
+- **RISC-V (`build.yml` `riscv` job)**: Cross-compiles the engine for `rv64gcv`
+  on x86-64 and runs the numerics tests under QEMU at vector lengths of 128, 256
+  and 512 bits (`prepare_riscv`, `build_riscv`, `test_riscv`).
 - **MJX (`build.yml` `mjx` job)**: Builds `libmujoco` and the Python bindings
   once on Linux (`-DMUJOCO_BUILD_TESTS=OFF`), then runs `package_mjx`,
   `install_mjx`, and `test_mjx` inside `mjx/`.

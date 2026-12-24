@@ -1246,25 +1246,24 @@ check_cmake_changes() {
 RISCV_TESTS="engine_simd_test engine_util_blas_test engine_util_solve_test engine_util_sparse_test engine_util_spatial_test"
 
 
+# Run after prepare_linux.
 prepare_riscv() {
     echo "Installing the riscv64 cross toolchain and QEMU..."
-    sudo apt-get update
     # The GCC package supplies libstdc++, libgcc and binutils for Clang. libgcc must
     # be from GCC 14 or later to unwind through Clang's RVV stack frames.
     sudo apt-get install -y \
-        clang-18 \
-        g++-14-riscv64-linux-gnu \
-        ninja-build \
-        qemu-user-static
+        clang-20 \
+        g++-15-riscv64-linux-gnu \
+        qemu-user
 
     # Ubuntu has no cross package for compiler-rt, so take the builtins library
     # from the native riscv64 one.
-    local deb="${TMPDIR:-/tmp}/libclang-rt-18-dev_riscv64.deb"
+    local deb="${TMPDIR:-/tmp}/libclang-rt-20-dev_riscv64.deb"
     curl -fsSL --retry 3 -o "${deb}" \
-        "http://ports.ubuntu.com/ubuntu-ports/pool/universe/l/llvm-toolchain-18/libclang-rt-18-dev_18.1.3-1_riscv64.deb"
-    echo "a0882ae309252a5eeae367ca7f0b5e28386664ed37246edb6450eb40d5a6f3fe  ${deb}" | sha256sum -c
+        "http://ports.ubuntu.com/ubuntu-ports/pool/universe/l/llvm-toolchain-20/libclang-rt-20-dev_20.1.8-2ubuntu8_riscv64.deb"
+    echo "00208d30341d4cce882214ec1a6b819eb1d5ea51b968730481f66a49126f4f83  ${deb}" | sha256sum -c
     dpkg-deb --fsys-tarfile "${deb}" | sudo tar -x -C / \
-        ./usr/lib/llvm-18/lib/clang/18/lib/linux/libclang_rt.builtins-riscv64.a
+        ./usr/lib/llvm-20/lib/clang/20/lib/linux/libclang_rt.builtins-riscv64.a
 }
 
 
@@ -1275,7 +1274,7 @@ build_riscv() {
     _setup_ext_deps_args build_riscv
     # Building a test also runs it under QEMU to list its test cases.
     export QEMU_CPU="rv64,v=true,vlen=128"
-    cmake -S . -B build_riscv -G Ninja \
+    cmake -S . -B build_riscv \
         --no-warn-unused-cli \
         -DCMAKE_TOOLCHAIN_FILE:FILEPATH="$(pwd)/cmake/riscv64-linux-gnu.cmake" \
         -DCMAKE_BUILD_TYPE:STRING=Release \
@@ -1284,6 +1283,7 @@ build_riscv() {
         -DMUJOCO_BUILD_SIMULATE:BOOL=OFF \
         -DMUJOCO_TEST_PYTHON_UTIL:BOOL=OFF \
         ${CCACHE_ARGS} \
+        ${CMAKE_ARGS} \
         "${ext_deps_args[@]}"
     _populate_ext_deps_cache build_riscv
     cmake --build build_riscv -j"${NJOBS}" --target ${RISCV_TESTS}
@@ -1298,7 +1298,7 @@ test_riscv() {
     for vlen in 128 256 512; do
         for test in ${RISCV_TESTS}; do
             echo "Running ${test} with VLEN=${vlen}..."
-            QEMU_CPU="rv64,v=true,vlen=${vlen}" qemu-riscv64-static \
+            QEMU_CPU="rv64,v=true,vlen=${vlen}" qemu-riscv64 \
                 -L /usr/riscv64-linux-gnu "${bin_dir}/${test}" --gtest_brief=1 || failed=1
         done
     done

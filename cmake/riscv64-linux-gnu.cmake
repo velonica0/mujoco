@@ -13,7 +13,8 @@
 # limitations under the License.
 
 # Toolchain file for cross-compiling to riscv64 Linux with the RISC-V Vector extension, using Clang
-# and the Debian/Ubuntu riscv64 cross libraries. Tests run under QEMU user-mode emulation; set
+# and the Debian/Ubuntu riscv64 cross libraries. Pass the compiler with CMAKE_C_COMPILER and
+# CMAKE_CXX_COMPILER. Tests run under QEMU user-mode emulation; set
 # QEMU_CPU to select the emulated vector length.
 #
 # GCC 14 to 16 are unsuitable until https://gcc.gnu.org/PR126932 is fixed in a release: they emit
@@ -22,8 +23,6 @@
 set(CMAKE_SYSTEM_NAME Linux)
 set(CMAKE_SYSTEM_PROCESSOR riscv64)
 
-set(CMAKE_C_COMPILER clang-18)
-set(CMAKE_CXX_COMPILER clang++-18)
 set(CMAKE_C_COMPILER_TARGET riscv64-linux-gnu)
 set(CMAKE_CXX_COMPILER_TARGET riscv64-linux-gnu)
 set(CMAKE_C_FLAGS_INIT "-march=rv64gcv")
@@ -39,4 +38,4 @@ set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
 set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
 set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)
 
-set(CMAKE_CROSSCOMPILING_EMULATOR qemu-riscv64-static -L /usr/riscv64-linux-gnu)
+set(CMAKE_CROSSCOMPILING_EMULATOR qemu-riscv64 -L /usr/riscv64-linux-gnu)
