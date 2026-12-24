@@ -28,7 +28,6 @@ on:
   push:
     branches:
       - main
-      - riscv-ci
     paths-ignore:
       - "doc/**"
       - "**/README.md"
@@ -47,7 +46,6 @@ jobs:
   # Compute the build matrix based on the event: PRs get the "core" representative
   # compiler set, pushes to main get the full sweep.
   setup:
-    if: github.ref_name != 'riscv-ci'
     name: "setup (compute matrix)"
     runs-on: ubuntu-latest
     outputs:
@@ -301,7 +299,6 @@ jobs:
 
   # This job quickly determines if WASM bindings are broken.
   wasm:
-    if: github.ref_name != 'riscv-ci'
     name: "ubuntu-26.04-clang-20-wasm"
     runs-on: ubuntu-26.04
     env:
@@ -456,7 +453,6 @@ jobs:
   # of in every matrix job. MuJoCo is built WITHOUT the C++ test suite (MJX does
   # not need it) to keep the build lean.
   mjx:
-    if: github.ref_name != 'riscv-ci'
     name: "ubuntu-26.04-clang-20-mjx"
     runs-on: ubuntu-26.04
     env:
